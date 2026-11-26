@@ -47,7 +47,8 @@
             "group": "Scheduling",
             "pages": [
               "guides/scheduling/reschedule-cancel",
-              "guides/scheduling/session-reminders"
+              "guides/scheduling/session-reminders",
+              "guides/scheduling/calendar-feed-and-export"
             ]
           },
           {
@@ -55,7 +56,8 @@
             "pages": [
               "guides/billing/invoices",
               "guides/billing/online-payments",
-              "guides/billing/transaction-history"
+              "guides/billing/transaction-history",
+              "guides/billing/mileage"
             ]
           },
           {
