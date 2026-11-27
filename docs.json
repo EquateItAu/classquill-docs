@@ -36,6 +36,7 @@
               "guides/overview",
               "guides/org-setup",
               "guides/settings-overview",
+              "guides/settings/tutor-privacy-and-safeguarding",
               "guides/switch-leave-delete-org",
               "guides/invite-tutors",
               "guides/add-students",
@@ -48,7 +49,8 @@
             "pages": [
               "guides/scheduling/reschedule-cancel",
               "guides/scheduling/session-reminders",
-              "guides/scheduling/calendar-feed-and-export"
+              "guides/scheduling/calendar-feed-and-export",
+              "guides/scheduling/join-a-session-together"
             ]
           },
           {
