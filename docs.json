@@ -121,7 +121,9 @@
               "errors",
               "webhooks",
               "connect-ai-tools",
-              "connectors"
+              "connectors",
+              "deprecations",
+              "changelog"
             ]
           },
           {

@@ -42,8 +42,34 @@ signature-verification wiring before relying on real events.
 | `invoice.paid` | an invoice transitions to `paid` |
 | `lead.created` | an inbound lead is captured |
 | `booking_request.created` | an inbound booking request is captured |
+| `booking_request.status_changed` | a booking request's status changes |
+| `student.created` | a student's membership becomes accepted |
+| `student.updated` | a student's name or email changes |
+| `tutor.created` | an owner, admin or tutor's membership becomes accepted |
+| `parent.created` | a parent is first linked to a student in your organisation |
+| `attendance.marked` | a session participant's attendance is set or changed |
+| `homework.created` | homework is assigned |
+| `message.received` | a message visible to everyone in a conversation is sent (private family messages are never sent) |
 
 Subscribe to `*` to receive all current **and future** event types.
+
+## Manage endpoints with the API
+
+You can also manage endpoints with a key, without opening the app:
+
+| Request | Scope | Notes |
+|---|---|---|
+| `GET /v1/webhooks` | `admin:read` | Lists endpoints. The signing secret is never returned. |
+| `POST /v1/webhooks` | `settings:write` | Returns the signing secret **once**. Honours `Idempotency-Key`. |
+| `PATCH /v1/webhooks/{webhook_id}` | `settings:write` | Change the URL, description, events or active flag. |
+| `DELETE /v1/webhooks/{webhook_id}` | `settings:write` | Deletes the endpoint and its delivery log. |
+
+The same rules apply as in the app: `https://` only, private addresses refused, and at
+most **20** active endpoints per organisation. Creating or changing an endpoint is an
+**outbound** action, because it sends your organisation's data to a third party. `settings:write` is
+owner-only to grant, so a key that manages webhooks is a good candidate for
+[Ask me first](/authentication#ask-me-first). Rotating a secret, the delivery log, test
+events and redelivery stay in the app.
 
 ## Payload shape
 

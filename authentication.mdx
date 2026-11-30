@@ -1,102 +1,206 @@
 ---
 title: "Authentication"
-description: "All API requests require an API key. Keys are scoped to your organisation and never expire unless you set an expiry date."
+description: "Authenticate every request with an organisation API key."
 ---
 
-## Getting an API key
-
-API keys are managed in your ClassQuill organisation settings:
-
-1. Log in to ClassQuill as an **org owner** or **admin**
-2. Go to **Settings → Developers**
-3. Click **Create new key**, give it a name (e.g. "Xero integration"), and optionally set an expiry date
-4. Copy the key — **it is shown only once and cannot be retrieved again**
-
-<Warning>
-  Store your API key securely (e.g. as an environment variable or in a secrets manager). Never commit it to source control or expose it in client-side code.
-</Warning>
-
-## Using your API key
-
-Include the key in the `Authorization` header of every request:
+The ClassQuill API authenticates with a per-organisation **API key** passed in the
+`Authorization` header using the `Token` scheme:
 
 ```
-Authorization: Token token=ei_live_...
+Authorization: Token token=cq_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 ```
-
-### Example request
 
 ```bash
-curl https://api.classquill.com/v1/ping \
-  -H "Authorization: Token token=ei_live_your_key_here"
+curl https://api.classquill.com/v1/sessions \
+  -H "Authorization: Token token=cq_live_your_key_here"
 ```
 
-### Example response
+## Getting a key
+
+Org **owners and admins** can mint keys in the ClassQuill app under
+**Settings → Developers**. Admins can mint keys for the read-only areas only. A key that
+can write, or that reads a sensitive area, can only be minted, rotated or widened by the
+org **owner** (see [Owner-only access](#owner-only-access)):
+
+1. Click **Create key** and give it a name (e.g. "Xero integration").
+2. For each area, choose **No access**, **Read**, or **Read and write**.
+3. Copy the key shown in the dialog. **This is the only time it's displayed** — ClassQuill
+   stores only a hash, so it can never be retrieved again.
+4. Store it as a secret in whatever tool will call the API.
+
+Keys begin with `cq_live_`. Only the first 16 characters (the prefix) are ever shown again,
+to help you identify a key in the list.
+
+<Note>
+  Keys minted before 2026-09-21 begin with `ei_live_` (from ClassQuill's former
+  name, EquateIt) and continue to work exactly the same way — verification is
+  by hash, not by prefix, so there's nothing to rotate.
+</Note>
+
+## Permissions
+
+Access is grouped into **areas**. Each area has one read scope and, where data can be
+changed, one or more write scopes. The app shows one control per area; the API uses the
+scope strings below. `GET /v1/me` returns your credential's `scopes`, the resolved level
+per area (`areas`) and the areas that need approval (`approval_areas`).
+
+**Read and write** in the app always grants the area's read scope together with its
+write scopes. On the server, a write scope does **not** imply the read scope: a key
+holding only `payments:write` cannot read billing data.
+
+| Area | Read scope | Write scopes | Sensitivity | In legacy `read` |
+| --- | --- | --- | --- | --- |
+| Sessions and attendance | `sessions:read` | `sessions:write`, `attendance:write` | Money | Yes |
+| Students and parents | `people:read` | `students:write`, `accounts:write`, `families:write` | Personal details | Yes |
+| Tutors | `tutors:read` | `tutors:write`, `tutors:manage` | None | Yes |
+| Billing and payroll | `billing:read` | `payments:write`, `payroll:write`, `invoices:write` | Money | Yes |
+| Homework, results and reports | `learning:read` | `learning:write` | Sends to families | Yes |
+| Content and curriculum | `content:read` | `content:write`, `content:suggest`, `notes:write`, `coursework:write` (deprecated) | None | Yes |
+| Messaging | `messaging:read` | `messaging:write` | Personal details, sends to families | **No** |
+| Leads and bookings | `leads:read` | `leads:write`, `bookings:write`, `leads:manage` | Personal details | Yes |
+| Classrooms and groups | `classrooms:read` | `classrooms:write`, `classrooms:manage` | None | Yes |
+| Mileage, expenses and locations | `operations:read` | None | None | Yes |
+| Reports and coverage | `reports:read` | `reports:write` | None | Yes |
+| Organisation admin | `admin:read` | `invites:write`, `settings:write` | Grants access | **No** |
+| Staff notes about tutors | `staff_notes:read` | `staff_notes:write` | Private notes | **No** |
+| Student personal details | `pii:read` | `pii:write` | Children's data | **No** |
+
+`notes:personal` is a separate opt-in inside Content and curriculum for personal notes.
+A platform-only blog area (`blog:read`, `blog:write`) exists for ClassQuill's own keys.
+
+The OpenAPI spec lists, on every operation, the scopes it accepts (`x-cq-scopes`), its
+area (`x-cq-area`) and its effect (`x-cq-effect`: read, write, destructive or outbound).
+
+### Legacy `read` and `write`
+
+Older keys carry the coarse `read` and `write` scopes. They still work, with these rules:
+
+- **`read`** expands to the read scope of every area marked "Yes" above. Since
+  2026-11-30 it no longer covers **messaging, organisation admin, staff notes or student
+  personal details**. Those need their own scope.
+- **`write`** is an umbrella for the write scopes that existed before 2026-11-30. It
+  never includes `sessions:write`, `invites:write`, `messaging:write`, `students:write`,
+  `accounts:write`, `blog:write` or `notes:write`, and it excludes every scope added on
+  or after 2026-11-30 (`invoices:write`, `learning:write`, `content:write`,
+  `bookings:write`, `reports:write`, `settings:write`, `staff_notes:write`,
+  `pii:write`, `attendance:write`, `families:write`, `tutors:manage`,
+  `classrooms:manage`, `leads:manage`, `content:suggest`). An existing `write` key never
+  gains new power.
+- **New routes get new scopes.** Recording attendance (which settles credits and tutor
+  pay), editing or unlinking parents, deactivating tutors, editing classrooms or removing
+  group members, changing or converting leads, and suggesting tags or topics each need a
+  scope that no credential created before 2026-11-30 holds. An existing
+  `students:write` or `write` credential cannot reach them until the owner grants them.
+- Existing credentials were rewritten on 2026-11-30 to list their area reads
+  explicitly. A credential that held `messaging:write` kept `messaging:read`. One that
+  relied on `read` for messaging reads lost that access and is flagged in
+  **Settings → Developers** until the owner reviews it. Editing its permissions clears
+  the flag.
+
+`GET /v1/org/join-link` needs `invites:write`: the tutor join code it returns adds
+whoever uses it to your organisation as staff, so sharing it is an access grant.
+
+### Owner-only access
+
+Admins can mint, rotate and edit keys within the read-only areas (the "Yes" rows above).
+The **owner** is required for:
+
+- any write scope;
+- reading messaging, organisation admin, staff notes or student personal details;
+- widening a key, removing an approval step, or extending its expiry.
+
+Staff notes are stricter still: the key must be created by the owner, and the owner role
+is re-checked on every call. Any key stops working (`401`) once its creator is no longer
+an owner or admin.
+
+## Ask me first
+
+A write area can be set to **Ask me first**. A call that would change data in that area
+is not run. It is queued for the owner and answers `202`:
 
 ```json
 {
-  "status": "ok",
-  "org_id": "ce374c65-...",
-  "org_name": "Smiths Tutoring"
+  "status": "pending_approval",
+  "action_id": "…",
+  "area": "billing",
+  "expires_at": "2026-12-01T04:11:00Z"
 }
 ```
 
-## Key format
+- The owner approves the request in **Settings → Developers**; an owner or admin can
+  reject it. On approval it runs once, exactly as sent, and still has to pass the scope
+  check, so a key revoked or narrowed while the request waited cannot run it.
+- A request not approved within **24 hours** expires and is never run.
+- A retry with the same `Idempotency-Key` and body returns the same pending action
+  instead of queueing a second one. After approval, a retry with that key returns the
+  stored result.
+- Each credential can have at most **20** requests waiting. Beyond that the API returns
+  `429` with code `too_many_pending_approvals`.
 
-All ClassQuill API keys start with `ei_live_` followed by 64 hex characters:
+New keys and connected apps start with **Ask me first** on the sensitive write areas:
+sessions, students and parents, billing and payroll, homework and reports, messaging,
+leads and bookings, organisation admin, staff notes and student personal details. The
+other areas start off. The owner can change this per area.
 
-```
-ei_live_5961c2b7cf00623bc536b6f520fc915771de86c6517b825f406fd3a184d9a7f5
-```
+## Editing a key or connected app
 
-## Scopes & permissions
+Open a key in **Settings → Developers** to change its name, permissions, approval areas
+or expiry without rotating it. The change applies on the key's next request.
 
-Every key is granted one or more **scopes** when you create it, which control what it can do:
+| Change | Who can make it |
+| --- | --- |
+| Rename; set a first expiry or shorten it | Owner or admin |
+| Remove permissions (narrow) | Owner or admin |
+| Add **Ask me first** to an area | Owner or admin |
+| Add permissions (widen) | Owner only |
+| Remove **Ask me first** from an area | Owner only |
+| Extend or remove the expiry | Owner only |
 
-| Scope | Grants |
-|-------|--------|
-| `read` | Read-only access to all your org's data (the default) |
-| `payments:write` | Record manual/external payments |
-| `tutors:write` | Update tutor profiles |
-| `payroll:write` | Create payroll adjustments |
-| `coursework:write` | Create and update lesson plans |
-| `sessions:write` | Create and complete sessions |
-| `accounts:write` | Create student, tutor and parent accounts |
-| `write` | Umbrella covering the write scopes above (excludes `sessions:write` and `accounts:write`, which must be granted explicitly) |
+**Connected apps** can only be narrowed here. To give an app more access, it has to send
+you through consent again. A lowered grant stays lowered across token refreshes.
 
-New keys are **read-only by default** — grant a write scope only when an integration needs to change data. A request to a write endpoint with a read-only key returns `403`.
+Every authenticated `/v1` call is recorded in an access log with its area, the scope it
+needed, the outcome (`ok`, `denied`, `error` or `pending`) and, for MCP calls, the tool
+name. Request bodies and raw IP addresses are never stored.
 
-## Key security
+## Connecting apps with OAuth
 
-- Keys are stored as SHA-256 hashes — even ClassQuill cannot retrieve the raw key after creation
-- Keys are scoped to your organisation — they cannot access another org's data
-- If a key is compromised, revoke it immediately in Settings → Developers
+Apps that connect through OAuth, such as Claude, show a consent screen with the same area
+controls and **Ask me first** switches. What can be granted is limited:
 
-## Key rotation
+- The grant can only be **lower** than what the app asked for. You can untick areas.
+- A **non-owner** can consent only to the read-only areas.
+- An **unverified** app is capped to the read-only areas, even when an owner consents.
+  Apps that register themselves are always unverified. Only an app ClassQuill has verified
+  can be granted write access, and only by the owner.
 
-To rotate a key without downtime:
+Access tokens last 1 hour and refresh tokens 90 days. Each refresh re-checks the
+consenting user's role and the app's verification, so a demoted owner's write grant drops
+to read.
 
-1. Create a new key in settings
-2. Update your integration to use the new key
-3. Verify the integration is working with the new key
-4. Revoke the old key
+## Rotating a key
 
-## Expiry
+**Rotate** issues a replacement key and revokes the old one immediately. The new key
+keeps the old key's name, scopes, approval areas, expiry date and creator. Rotation never extends a
+key's lifetime.
 
-Keys can optionally have an expiry date. Requests made after the expiry date return:
+## Revoking a key
 
-```json
-{
-  "code": 401,
-  "message": "API key has expired. Create a new key in your org settings.",
-  "data": {}
-}
-```
+Delete a key any time from **Settings → Developers** → **Revoke**. Revocation is immediate;
+the next request with that key returns `401`.
 
-## Error responses
+## Failure modes
 
-| Status | Meaning |
-|--------|---------|
-| `401` | Missing, invalid, revoked, or expired API key |
-| `403` | Valid key but insufficient permissions for this endpoint |
-| `429` | Rate limit exceeded — slow down your requests |
+A request is rejected with `401 Unauthorized` when the key is:
+
+- missing or malformed (wrong header or scheme),
+- unknown,
+- revoked,
+- past its expiry date, or
+- minted by someone who is no longer an owner or admin of the organisation (they
+  left, were removed, or were demoted). Have a current owner mint a new key.
+
+<Warning>
+  Treat an API key like a password. Anyone holding it can read your organisation's data.
+  Never commit keys to source control or embed them in client-side code.
+</Warning>

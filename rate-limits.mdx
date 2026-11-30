@@ -3,7 +3,11 @@ title: "Rate limits"
 description: "Per-key request limits and how to handle them."
 ---
 
-Each API key is limited to **120 requests per minute**.
+Each credential (API key or connected app) is limited to **120 requests per minute**.
+The limit is shared across all of ClassQuill's servers, so it holds no matter which server handles a
+request. Requests that change data (anything other than `GET`, `HEAD`
+or `OPTIONS`) also count against a separate **write limit of 30 requests per minute** per
+credential.
 
 When you exceed the limit, the API responds with:
 
@@ -14,6 +18,10 @@ HTTP/1.1 429 Too Many Requests
 The body follows the standard [error envelope](/errors) with `code: "rate_limited"`,
 and `details.retry_after_seconds` tells you how long to wait. A `Retry-After` header
 carries the same value.
+
+A write that exceeds the write limit returns `429` with code `write_rate_limited`,
+`details.retry_after_seconds` and `details.limit` (`30`), plus a `Retry-After` header.
+The `RateLimit-*` headers below always describe the 120-per-minute limit.
 
 ## Rate limit headers
 
