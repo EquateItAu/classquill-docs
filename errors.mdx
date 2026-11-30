@@ -9,9 +9,10 @@ envelope — an `error` object describing the problem.
 | Status | Meaning | Common cause |
 | --- | --- | --- |
 | `200` | OK | Request succeeded. |
+| `202` | Accepted | The write is [waiting for the owner to approve it](#approval-required). |
 | `400` | Bad request | The request was malformed. |
 | `401` | Unauthorized | Missing, malformed, unknown, revoked, or expired API key. |
-| `403` | Forbidden | The key lacks the scope required for this endpoint. |
+| `403` | Forbidden | The key lacks the [scope](/authentication#permissions) required for this endpoint. |
 | `404` | Not found | The record doesn't exist **or belongs to another organisation**. |
 | `409` | Conflict | The request conflicts with the current state (e.g. a duplicate). |
 | `422` | Unprocessable entity | A query parameter or field failed validation (e.g. `limit` over 100). |
@@ -54,6 +55,9 @@ context (empty by default).
 | `conflict` | `409` |
 | `validation_error` | `422` |
 | `rate_limited` | `429` |
+| `write_rate_limited` | `429` |
+| `too_many_pending_approvals` | `429` |
+| `quota_exceeded` | `429` |
 | `internal_error` | `500` |
 
 ## Validation errors
@@ -75,11 +79,49 @@ A `422 validation_error` carries the field-level failures in `details.errors`:
 }
 ```
 
+## Missing scope
+
+A `403 forbidden` for a missing scope lists what would have been enough in
+`details.required_scopes`. The key needs **any one** of them:
+
+```json
+{
+  "error": {
+    "code": "forbidden",
+    "message": "API key is missing the required 'content:write' scope.",
+    "status": 403,
+    "details": { "required_scopes": ["content:write"] }
+  }
+}
+```
+
+The error `code` stays `forbidden`. See [Authentication](/authentication#permissions) for
+the scope list and how a key's permissions are changed.
+
+## Approval required
+
+When a key's area is set to [Ask me first](/authentication#ask-me-first), a write is not
+run. The API answers `202` with a flat body, not the error envelope:
+
+```json
+{
+  "status": "pending_approval",
+  "action_id": "…",
+  "area": "billing",
+  "expires_at": "2026-12-01T04:11:00Z"
+}
+```
+
+Nothing has changed yet. Treat this as "queued", tell the user, and do not retry with a
+new `Idempotency-Key`. The request runs when the owner approves it and is dropped if it
+expires (24 hours) or is rejected.
+
 ## Rate limit errors
 
 A `429 rate_limited` sets `details.retry_after_seconds`, and the response still
 carries a `Retry-After` header with the same value. See [rate limits](/rate-limits)
-for the headers on every response.
+for the headers on every response. A write over the per-credential write limit returns
+`write_rate_limited` with the same `details.retry_after_seconds`.
 
 ```json
 {

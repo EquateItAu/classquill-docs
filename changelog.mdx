@@ -1,0 +1,158 @@
+---
+title: "Changelog"
+description: "Notable changes to the ClassQuill API."
+---
+
+<Update label="2026-11-30">
+  **Permissions by area, "Ask me first" approvals, and 52 new endpoints.** See
+  [Authentication](/authentication#permissions) for the full permission model.
+
+  **Changes that can affect existing integrations**
+
+  - Legacy `read` no longer covers **messaging, organisation admin, staff notes or student
+    personal details**. Existing credentials were rewritten to explicit area scopes;
+    credentials that held `messaging:write` kept `messaging:read`, and any that lost
+    access are flagged in **Settings → Developers**.
+  - Every scope added today is excluded from the legacy `write` umbrella, so an existing
+    `write` key gains nothing new.
+  - A `403` for a missing scope now includes `details.required_scopes`. The error code is
+    still `forbidden`.
+  - Writes in an [Ask me first](/authentication#ask-me-first) area return `202` with
+    `status: "pending_approval"` and do nothing until the owner approves. At most 20 can
+    wait per credential; they expire after 24 hours.
+  - Credentials share one rate limit across servers (120 requests per minute), and each
+    also has a write limit of 30 requests per minute (`write_rate_limited`).
+  - Unverified OAuth apps are limited to the read-only areas. Keys and connected apps can
+    be edited in place, and connected apps can only be narrowed.
+  - `GET /v1/me` now returns `areas`, `approval_areas` and `credential_kind`.
+
+  **New endpoints**
+
+  - **Content and curriculum:** `GET /v1/authoring/context`, `GET /v1/authoring/vocabulary`, `GET /v1/authoring/batches/{batch_id}`,
+    `GET /v1/authoring/suggestions`, `POST /v1/questions/validate`,
+    `POST /v1/questions/batch`, `PUT /v1/questions/{question_id}`,
+    `POST /v1/questions/{question_id}/submit-for-review`,
+    `POST /v1/question-batches/{batch_id}/retire` and `/restore`,
+    `GET /v1/questions/similar`, `GET` and `POST /v1/tag-values`,
+    `POST /v1/tag-value-suggestions`, `POST /v1/curriculum/items`,
+    `POST /v1/curriculum/item-suggestions`, `GET /v1/curriculum/item-counts`,
+    `GET /v1/curriculum/items/{item_id}/generation-profile`, `GET` and `POST`
+    `/v1/curriculum/items/{item_id}/prerequisites`,
+    `GET /v1/curriculum/subjects/{subject_id}/prerequisites` and `/settings`,
+    `POST /v1/subject-prerequisites`, `GET /v1/subjects/{subject_id}/question-properties`.
+    Questions are created as drafts; publishing stays in the app.
+  - **Sessions:** `POST /v1/sessions/{session_id}/attendance`,
+    `PUT /v1/lesson-participants/{participant_id}/attendance`.
+  - **Leads and bookings:** `PATCH /v1/leads/{lead_id}`, `POST /v1/leads/{lead_id}/convert`,
+    `POST /v1/booking-requests/{request_id}/decline`, `/assign-tutor` and `/convert`.
+  - **Homework and reports:** `POST /v1/homework`, `PATCH /v1/homework/{homework_id}`,
+    `POST /v1/homework/{homework_id}/submissions/{attempt_id}/mark`,
+    `GET /v1/progress-reports` and `/{report_id}`.
+  - **Students and parents:** `PATCH /v1/parents/{parent_id}`,
+    `DELETE /v1/parents/{parent_id}/students/{student_id}`,
+    `GET` and `PATCH /v1/students/{student_id}/personal-details`.
+  - **Tutors, classrooms and groups:** `POST /v1/tutors/{tutor_id}/deactivate`,
+    `PATCH /v1/classrooms/{classroom_id}`,
+    `DELETE /v1/groups/{group_id}/students/{student_id}`.
+  - **Staff notes:** `GET` and `POST /v1/tutors/{tutor_id}/staff-notes`,
+    `PATCH` and `DELETE /v1/staff-notes/{note_id}`.
+  - **Organisation:** `GET` and `PATCH /v1/org/settings`, and webhook management at
+    `GET` and `POST /v1/webhooks`, `PATCH` and `DELETE /v1/webhooks/{webhook_id}`.
+
+  **New webhook events:** `student.created`, `student.updated`, `tutor.created`,
+  `parent.created`, `attendance.marked`, `booking_request.status_changed`,
+  `homework.created` and `message.received`. See [webhooks](/webhooks).
+
+  **MCP:** tools are filtered to the credential's permissions, annotated by effect, and
+  report approvals as results. New authoring tools, resources and prompts create draft
+  questions. See [MCP Server](/connect-ai-tools).
+
+  **Deprecations** (still work; each response that relies on one carries `Deprecation: true`,
+  a `Sunset` header and a `Link` header). Sunset date: **30 June 2027**.
+
+  - The `coursework:write` scope for question and lesson-plan writes. Use `content:write`.
+    The new authoring endpoints accept only `content:write`.
+  - `topic` on `POST /v1/questions`. Use `subject_id`.
+  - `parts[].curriculum_level_id` on `POST /v1/questions`. Use `parts[].curriculum_item_id`.
+</Update>
+
+<Update label="2026-10-27">
+  **Create questions with the right subject and curriculum placement.**
+
+  - New `GET /v1/curriculum/subjects` lists the subject registry your org can use
+    (platform subjects plus your own), each with `subject_id`, `label`,
+    `curriculum_code`, `is_platform` and `has_curriculum`. Paginated (`limit` up to
+    100, `offset`), with `q`, `has_curriculum` and `include_inactive`. `GET /v1/subjects`
+    is unchanged.
+  - New `GET /v1/curriculum/items?subject_id=...` browses a subject's curriculum tree
+    in syllabus order (`parent_id`, `level_type`, `q`, `include_retired`, `limit`,
+    `offset`), and `GET /v1/curriculum/items/{id}` returns one item with its
+    `children_count` and `home_subject_id`. A merged item returns its canonical item with `merged_from_id`.
+  - `POST /v1/questions` now requires `subject_id` (`topic` still works as a deprecated
+    alias). The silent `methods_34` default is gone: a request with neither returns
+    `422`. The subject must be active and visible to your org.
+  - Parts take `curriculum_item_id` (`curriculum_level_id` remains as a deprecated
+    alias). Each item must belong to the subject's tree, be live and be visible to
+    your org; otherwise `422` with `validation_error`, the failing `field`, and up to
+    five `candidates` (or the `merged_into_id` for a merged item). When every part
+    has an item, no automatic topic classification runs. Placement is all-or-none: if
+    only some parts have an item, the request returns `422` naming the parts without one.
+  - New optional `origin`: `generated` or `imported` (default).
+  - `marks` accepts up to two decimal places, 0 to 100.
+  - New limits, named in the `422`: part `label` up to 20 characters; up to 20 `tags` of
+    50 characters; MCQ option `text` and `rationale` up to 2,000 characters and
+    `image_url` an `https` URL up to 2,048; `intro_text`, `content`, `answer` and `solution`
+    up to 20,000 characters; up to 20 parts; `mcq_options` 2 to 10 options, each with
+    an `id` and `text` or `image_url`, exactly one `correct` if any is marked, and
+    `is_multi_choice: true`.
+
+  **API key and OAuth hardening.** These changes can affect existing integrations:
+
+  - `GET /v1/org/join-link` now requires the `invites:write` scope. A `read` key gets
+    `403`. The tutor join code grants staff membership, so it is no longer readable
+    with a read-only credential.
+  - A key stops working (`401`) once the person who minted it is no longer an accepted
+    owner or admin of the organisation. Keys with no recorded creator are unaffected.
+  - Only the org **owner** can mint or rotate a key holding any scope other than `read`.
+    Admins can still mint and rotate `read`-only keys.
+  - Rotating a key now keeps the original key's expiry date and creator, instead of
+    clearing the expiry and recording the rotator as the creator.
+  - Writes made with an OAuth access token now appear in the API audit log, attributed
+    to the token and the user who authorised it.
+</Update>
+
+<Update label="2026-09-21">
+  **API keys now issue with a `cq_live_` prefix** (ClassQuill rebrand). Keys
+  minted before today keep the `ei_live_` prefix and continue to work
+  unchanged — verification is by hash, not by prefix, so there's nothing to
+  rotate. The MCP package was renamed from `equateit-mcp` to `classquill-mcp`
+  at the same time; see [MCP Server](/connect-ai-tools) for the back-compat details.
+</Update>
+
+<Update label="2026-07-22">
+  **Cursor pagination.** Most list endpoints accept an opaque `cursor` parameter —
+  start with `cursor=start` (or follow the `next_cursor` a full offset page now
+  returns) and page until `meta.next_cursor` is `null`. Constant cost at any depth,
+  and records created mid-walk can never cause a skip or double-read. Offset paging
+  is unchanged and keeps working. See [pagination](/pagination).
+
+  **Monthly call quotas.** Organisations can now have a monthly API call cap; over
+  the cap, requests return `429` with error code `quota_exceeded` and
+  `details.monthly_calls` / `details.monthly_call_cap`. The quota resets at the
+  start of each month.
+
+  **`Idempotency-Key` on classroom and group creation.** `POST /v1/classrooms` and
+  `POST /v1/groups` now honour the `Idempotency-Key` header like every other create.
+</Update>
+
+<Update label="2026-07-21">
+  **Error responses now use a single envelope.** Every error, at any status, returns
+  the same shape — an `error` object with `code`, `message`, `status`, and `details`.
+  This replaces the previous FastAPI `detail` shape and the old top-level `422` body.
+  `422` responses carry field-level failures in `details.errors`; `429` responses set
+  `details.retry_after_seconds`. See [errors](/errors) for the codes and examples.
+
+  **Rate limit headers on every response.** All `/v1` responses now include
+  `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset` (plus `X-RateLimit-*`
+  aliases), so clients can pace requests proactively. See [rate limits](/rate-limits).
+</Update>
