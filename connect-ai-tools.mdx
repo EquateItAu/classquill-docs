@@ -10,8 +10,9 @@ LLMs. Among other benefits, it gives LLMs tools to act on your behalf.
 
 The ClassQuill MCP server lets MCP-aware tools — Claude Code, Claude Desktop,
 Cursor, Windsurf and others — read and, with a write-scoped key, update your organisation's tutoring data through the
-[ClassQuill public API](/introduction). Write tools need an API key with write scopes (the hosted OAuth connector is still read-only). It is scoped to your
-org, exactly like the REST API.
+[ClassQuill public API](/introduction). Write tools need a key with write permissions
+(the hosted OAuth connector is read-only unless the app is verified). It is scoped to
+your org, exactly like the REST API.
 
 <Tip>
   Prefer not to install or run anything? Use the **hosted** server at
@@ -22,7 +23,7 @@ org, exactly like the REST API.
 
 ## What it can do
 
-One tool per public endpoint (write tools need a write-scoped key):
+One tool per public endpoint, plus a few task-level tools for authoring questions:
 
 - **Sessions** — list and fetch tutoring sessions
 - **Tutors** — list tutors and pull per-tutor earnings
@@ -31,14 +32,62 @@ One tool per public endpoint (write tools need a write-scoped key):
 - **Curriculum** — subjects, classrooms, student groups, lesson plans, homework, results
 - **Operations** — mileage trips, expense claims, and an owner reports summary
 
+- **Messaging, leads, staff notes, organisation admin and student personal details** — each
+  is its own [permission area](/authentication#permissions) and only appears when the key
+  has it
+- **Question authoring** — draft questions and curriculum prerequisites for review
+
 As an example, you could ask *"How much did each tutor earn last week?"* or
 *"List the invoices that are still outstanding."*
+
+## Permissions and tools
+
+The server reads your credential's permissions when it connects and lists only the tools
+that credential can use. A read-only key sees no write tools. A legacy `read` key does not
+see messaging, organisation admin, staff-notes or student personal-details tools. Calling
+a hidden tool returns a clear error without reaching the API. This is a convenience: the
+API still enforces every permission.
+
+- **Approval.** A tool in an [Ask me first](/authentication#ask-me-first) area has
+  "Needs approval" added to its description. Calling it returns the `202 pending_approval`
+  result, which the assistant is told to report. Nothing has changed until the owner
+  approves.
+- **Annotations.** Each tool is marked with what it does, taken from the endpoint and not
+  just the HTTP verb: read-only, destructive (delete, cancel, offboard, retire) or
+  outbound (invites and messages). Clients such as Claude use this to decide when to ask
+  you first.
+- **Access log.** Every call carries the tool name, so **Settings → Developers** shows
+  which tool made each request.
+
+## Authoring questions and curriculum
+
+Assistants can draft questions for you, but **publishing always stays in the ClassQuill
+app**. Authoring needs the `content:write` permission.
+
+1. The assistant reads the subject's authoring context (curriculum, tags, difficulty scale)
+   and the format rules, and validates its questions.
+2. It creates them in one batch as **drafts**. Drafts are visible only to their author,
+   owners and admins, and cannot be set in homework or assessments.
+3. It submits drafts for review. An owner or admin approves or returns them in the app's
+   review queue. No API path publishes a question.
+4. A whole batch can be retired, and restored, by the assistant. Published questions are
+   never touched.
+
+Suggesting a new tag value or curriculum item, or a topic or subject prerequisite, creates
+a **pending suggestion** for an admin to accept in the app.
+
+The server exposes the guidance as MCP resources the assistant reads before writing:
+`classquill://authoring/question-format`, `mcq-and-marking`, `limits`,
+`marks-and-difficulty` and `tag-rules`, plus per-subject properties, curriculum tree and
+vocabulary, and per-item prerequisites. Four prompts start common jobs:
+`author_questions_for_topic`, `fill_coverage_gaps`, `review_draft_batch` and
+`author_section`.
 
 ## Prerequisites
 
 - [Node.js](https://nodejs.org) 18 or later
-- A ClassQuill API key — create one in **Settings → Developers** (org admins
-  only). See [Authentication](/authentication).
+- A ClassQuill API key — create one in **Settings → Developers** (org owners
+  and admins). See [Authentication](/authentication).
 
 ## How to use the MCP Server
 

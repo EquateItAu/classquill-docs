@@ -122,6 +122,34 @@ page 2 without starting over. Cursor pages are always ordered newest-created fir
 regardless of the endpoint's offset-mode order (so `/sessions` by cursor walks booking
 order, not schedule order — exactly what a sync wants).
 
+## Syncing changes with `updated_since`
+
+Cursor paging by creation time only finds **new** records. To pick up **edits** to old
+ones, pass `updated_since` (an ISO 8601 time; no offset means UTC). The endpoint then
+returns records whose `updated_at` is at or after it, **oldest change first**, ordered by
+`(updated_at, id)`, and pages with `meta.next_cursor` (offset is ignored).
+
+```bash
+curl "https://api.classquill.com/v1/students?updated_since=2026-12-01T00:00:00Z&limit=100" \
+  -H "Authorization: Token token=cq_live_..."
+```
+
+Available on `/sessions`, `/lesson-participants`, `/students`, `/parents`, `/tutors`,
+`/files` and `/session-feedback`. More list endpoints gain it as their data does.
+
+- Store the newest `updated_at` you saw. Next time, pass that value **minus a few
+  minutes** and de-duplicate by `id`: the overlap covers a write that committed
+  slightly after it was stamped.
+- A cursor from an `updated_since` page only works with `updated_since`, and a
+  creation-order cursor only works without it (`422` otherwise). On `/students` and
+  `/parents`, a cursor is only valid together with `updated_since`.
+- A student or parent counts as changed when their profile or parent links change or
+  they newly join your organisation; a tutor when their profile or membership changes.
+- Deletions are not reported: a removed parent link or staff member simply stops
+  appearing. Re-read the full list occasionally to catch removals.
+- The first sync after 1 December 2026 returns every record once: existing records
+  were stamped when `updated_at` was added.
+
 **Legacy (offset):** increase `offset` by `limit` until a page returns fewer than
 `limit` records (or, where `total` is present, until `offset + count >= total`).
 Offset paging keeps working forever, but deep offsets get slower and a record created

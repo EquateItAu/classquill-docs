@@ -11,7 +11,7 @@ ClassQuill runs a hosted [MCP](/connect-ai-tools) server at:
 https://mcp.classquill.com/mcp
 ```
 
-It is the same read-only, org-scoped server as the [`classquill-mcp`](/connect-ai-tools) npm
+It is the same org-scoped server as the [`classquill-mcp`](/connect-ai-tools) npm
 package, but hosted for you as a remote **Streamable HTTP** endpoint — so any
 AI tool can connect over the network without installing anything. It is a thin
 proxy to the [ClassQuill public API](/introduction): all access control,
@@ -25,9 +25,9 @@ There are **two ways to authenticate**, depending on the client:
 | **API key** (`Authorization: Bearer cq_live_...`) | Codex, Composio, Claude Code, and most other clients | An [API key](/authentication) as a Bearer token |
 
 <Info>
-  Both paths reach the same read-only tools. OAuth exists because claude.ai's
+  Both paths reach the same tools, filtered to what the credential is allowed to do. OAuth exists because claude.ai's
   custom connectors require it; everywhere else, a plain API key is simpler.
-  Create a key in **Settings → Developers** (org admins only) — see
+  Create a key in **Settings → Developers** (org owners and admins) — see
   [Authentication](/authentication).
 </Info>
 
@@ -114,11 +114,13 @@ Authorization: Bearer cq_live_xxxxxxxxx
 
 If you would rather run the server locally (stdio, or your own HTTP host)
 instead of using the hosted endpoint, use the [`classquill-mcp`](/connect-ai-tools) npm package
-— same tools, same read-only access.
+— same tools, same permissions.
 
 <Info>
-  Every connector here is **read-only** and scoped to the organisation that owns
-  the key or OAuth session, exactly like the [REST API](/introduction). A key
-  used here has the same access it does everywhere, and the same
-  [rate limits](/rate-limits) apply.
+  Every connector here is scoped to the organisation that owns the key or OAuth session,
+  exactly like the [REST API](/introduction), and shows only the tools its
+  [permissions](/authentication#permissions) allow. Apps that register themselves, as the Claude connector does, are unverified and limited to the
+  read-only areas; only a ClassQuill-verified app can be granted write access. A key can be given write access by the owner, with
+  [Ask me first](/authentication#ask-me-first) holding sensitive writes for approval. The
+  same [rate limits](/rate-limits) apply.
 </Info>
