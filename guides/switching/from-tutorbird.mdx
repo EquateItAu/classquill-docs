@@ -1,0 +1,48 @@
+---
+title: "Switch from TutorBird"
+description: "Import your TutorBird students, families and past lessons into ClassQuill."
+---
+
+{/* Draft: the in-app import is on staging. Do not publish until it is live in production. */}
+
+TutorBird has no connection option, so you upload files. Read [Switching to ClassQuill](/guides/switching/overview) first for how the import works.
+
+## What you'll need
+
+- Org Owner or Org Admin access in ClassQuill.
+- Your TutorBird **student list** as a CSV file.
+- Optional: your TutorBird **attendance report**, to bring across past lessons.
+
+## Export from TutorBird
+
+1. Export your student list as a CSV file.
+2. Optional: export your attendance report.
+
+{/* TODO(verify): confirm against a real TutorBird export. Add the exact menu path and report names once checked. */}
+
+## Import
+
+<Steps>
+  <Step title="Open the import">
+    Go to **Migrate your business**, choose **Moving from another system?**, then **TutorBird**.
+  </Step>
+  <Step title="Upload the students file">
+    Choose your CSV (up to 50 MB) and set your cut-over date.
+  </Step>
+  <Step title="Check the preview and apply">
+    Review the counts and warnings, then apply.
+  </Step>
+  <Step title="Add the attendance report (optional)">
+    When your students are in, the result screen offers **Add attendance report**. Upload the file there. It uses the same cut-over date and brings across past lessons as read-only history.
+  </Step>
+</Steps>
+
+## What comes across
+
+Students (name, email, phone, birthday, subject), parents and families, and student notes. Year level and school are kept as a private note on each student, visible to owners and admins. The attendance report adds past lessons as read-only history.
+
+## Known gaps
+
+- Opening balances, credit and old invoices are not imported.
+- Columns ClassQuill doesn't recognise are kept with the import record, not dropped, but don't appear on profiles.
+- Group lesson series and one-off lessons aren't imported.

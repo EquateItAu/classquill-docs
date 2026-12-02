@@ -1,0 +1,49 @@
+---
+title: "Switch from TutorCruncher"
+description: "Import your TutorCruncher clients, students, tutors and lessons into ClassQuill, by API key or CSV."
+---
+
+{/* Draft: the in-app import is on staging. Do not publish until it is live in production. */}
+
+Read [Switching to ClassQuill](/guides/switching/overview) first for how the import works.
+
+## What you'll need
+
+- Org Owner or Org Admin access in ClassQuill.
+- **Either** a TutorCruncher API key, **or** a CSV export.
+- Optional: your currency (for example AUD) if you connect with a key.
+
+## Get your data out of TutorCruncher
+
+**To connect:** create an API key in TutorCruncher for ClassQuill. Paste it into ClassQuill. It is used once to read your data and is not saved with the import.
+
+**To upload:** export your data from TutorCruncher as a CSV file.
+
+{/* TODO(verify): confirm against a real TutorCruncher export. Add the exact steps for creating an API key and exporting once checked. */}
+
+## Import
+
+<Steps>
+  <Step title="Open the import">
+    Go to **Migrate your business**, choose **Moving from another system?**, then **TutorCruncher**.
+  </Step>
+  <Step title="Connect or upload">
+    Choose **Connect** and paste your key, or **Upload a file** and choose your CSV.
+  </Step>
+  <Step title="Set your cut-over date">
+    Lessons from this date move over. Older lessons become read-only history.
+  </Step>
+  <Step title="Check the preview and apply">
+    Review the counts and warnings, then apply.
+  </Step>
+</Steps>
+
+## What comes across
+
+Connecting reads your TutorCruncher clients (families), recipients (students), contractors (tutors), services (subjects), appointments (lessons), notes and invoices. Invoices are kept as read-only history.
+
+## Known gaps
+
+- Opening balances, credit and old invoices are not imported.
+- Student birth dates don't come across from TutorCruncher.
+- Group lesson series and one-off lessons aren't imported.

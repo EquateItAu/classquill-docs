@@ -1,0 +1,35 @@
+---
+title: "Undo an import"
+description: "How long you have to undo an import, and when undo is no longer possible."
+---
+
+{/* Draft: the in-app import is on staging. Do not publish until it is live in production. */}
+
+Changed your mind, or imported the wrong file? You can undo an applied import for a limited time. Undo removes only the records that import added.
+
+Re-sync, to pull in later changes from your old system, is coming soon.
+
+## How long you have
+
+The result screen shows **You can undo this import until** a date. That is the earlier of:
+
+- 14 days after you applied, or
+- the moment the first imported lesson starts.
+
+{/* TODO(verify): the app result screen shows the deadline but no Undo button yet. Confirm how an owner or admin runs undo, then describe it here. */}
+
+## When undo is refused
+
+Undo stops once something real has happened to the imported data:
+
+- anyone from the import has been **invited** or has **signed in**;
+- an imported lesson has started, been changed or cancelled, or has billing, payment or other activity (messages, notes, plans, recordings);
+- a student added to a class or group has been invoiced or refunded for it;
+- a later import added lessons or links for the same people. Undo that one first.
+
+## Things to know
+
+- Only an Org Owner or Org Admin can undo.
+- Undo doesn't delete accounts that existed before, only what the import created.
+- Tutor seat charges that were prorated when the import added tutors are **not** reversed.
+- Because families stay quiet until invited, you can check your import carefully before inviting anyone. Once you invite, undo is no longer possible.
