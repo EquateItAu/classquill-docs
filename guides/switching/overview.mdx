@@ -1,0 +1,87 @@
+---
+title: "Switching to ClassQuill"
+description: "Move your students, families, tutors and lessons from TutorBird, Teachworks, TutorCruncher, Wise or a spreadsheet. Preview first, undo if you need to."
+---
+
+{/* Draft: the in-app import is on staging. Do not publish until it is live in production. */}
+
+You can bring your existing business across in one sitting. You see exactly what will change before anything is added, and families hear nothing until you are ready.
+
+Only **Org Owners** and **Org Admins** can import.
+
+## How it works
+
+Go to **Migrate your business** (`/org/migrate`) and choose **Moving from another system?**
+
+<Steps>
+  <Step title="Pick where you're coming from">
+    TutorBird, Teachworks, TutorCruncher, Wise, a spreadsheet, or something else.
+  </Step>
+  <Step title="Export, or connect">
+    Follow the on-screen steps to export a file from your old tool and upload it. Teachworks, TutorCruncher and Wise can also connect with an API key, which is used once to read your data and is never saved with the import.
+  </Step>
+  <Step title="Choose a cut-over date">
+    Lessons from this date onward become real, bookable lessons in ClassQuill. Older lessons are kept as read-only history.
+  </Step>
+  <Step title="Check the preview">
+    You see counts of students, families, parents, tutors, subjects, repeating lessons and notes, plus plain-English warnings. Nothing has been added yet.
+  </Step>
+  <Step title="Apply">
+    Confirm and ClassQuill adds the records. Keep the page open; it updates by itself.
+  </Step>
+</Steps>
+
+## Pick a cut-over date
+
+Choose the day you want ClassQuill to take over scheduling. A Monday is a clean choice. Repeating lessons are booked from that date forward (up to 52 lessons for an open-ended series), at the same local time in your organisation's time zone.
+
+## What comes across, and what doesn't
+
+| Comes across | Doesn't (yet) |
+|---|---|
+| Students, parents and families | Opening balances and prepaid credit |
+| Tutors | Old invoices and payment history as live records (they stay in your old system) |
+| Subjects | Group lesson series (set these up in ClassQuill) |
+| Repeating lessons from the cut-over date | One-off lessons |
+| Past lessons and notes as read-only history | |
+
+What each tool provides varies. See the page for your tool for the details.
+
+<Warning>
+Opening balances and prepaid credit are not imported. Keep your old system for invoices and balances until you have settled them, and enter any credit you owe families by hand.
+</Warning>
+
+## Things the preview may warn you about
+
+- **Paid tutor seats.** Each new tutor is added as a paid seat on your plan. The charge is prorated when they are added, and undoing the import does not reverse it.
+- **Subjects ClassQuill doesn't offer.** A subject that isn't in your organisation's subject list is left off. Add it to your subjects first if you want it kept.
+- **Tutors who aren't ready to teach yet.** Their lessons are held back and booked automatically once they are ready.
+- **People who already have a ClassQuill account.** They get a join invite, and their lessons are booked once they accept.
+
+Records already in ClassQuill are left as they are. Records that need a decision are not imported; fix them in your source and start again, or add them by hand.
+
+## Families stay quiet
+
+Imported families and students get no emails, SMS or push notifications until you invite them or your organisation goes live. You can check everything first, then invite people when you are ready.
+
+## Undo
+
+You can undo an import for a limited time. See [Undo an import](/guides/switching/undo-an-import).
+
+## Tip: run both systems side by side
+
+Pick a cut-over date a week or two ahead. Keep teaching from your old system until that date, then switch. Because families are quiet, you can check your timetable in ClassQuill first and invite families when you are happy.
+
+## Prefer us to do it?
+
+**Done for you:** email your export to [support@classquill.com](mailto:support@classquill.com) and we will set it up. It's free during launch.
+
+## Choose your tool
+
+<CardGroup cols={2}>
+  <Card title="TutorBird" href="/guides/switching/from-tutorbird" />
+  <Card title="Teachworks" href="/guides/switching/from-teachworks" />
+  <Card title="TutorCruncher" href="/guides/switching/from-tutorcruncher" />
+  <Card title="Wise" href="/guides/switching/from-wise" />
+  <Card title="A spreadsheet" href="/guides/switching/from-a-spreadsheet" />
+</CardGroup>

@@ -45,6 +45,18 @@
             ]
           },
           {
+            "group": "Switching to ClassQuill",
+            "pages": [
+              "guides/switching/overview",
+              "guides/switching/from-tutorbird",
+              "guides/switching/from-teachworks",
+              "guides/switching/from-tutorcruncher",
+              "guides/switching/from-wise",
+              "guides/switching/from-a-spreadsheet",
+              "guides/switching/undo-an-import"
+            ]
+          },
+          {
             "group": "Scheduling",
             "pages": [
               "guides/scheduling/reschedule-cancel",
