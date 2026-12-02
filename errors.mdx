@@ -114,7 +114,12 @@ run. The API answers `202` with a flat body, not the error envelope:
 
 Nothing has changed yet. Treat this as "queued", tell the user, and do not retry with a
 new `Idempotency-Key`. The request runs when the owner approves it and is dropped if it
-expires (24 hours) or is rejected.
+expires (24 hours) or is rejected. A publish or an activation that names a version
+(`draft_updated_at`, `expected_updated_at`) is refused at approval with
+`409 changed_since_request` if the note or form changed in between.
+
+A write repeated with the same `Idempotency-Key` and body returns the stored response with
+the header `Idempotent-Replayed: true`: nothing ran again.
 
 ## Rate limit errors
 
