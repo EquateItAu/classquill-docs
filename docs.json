@@ -35,12 +35,17 @@
             "pages": [
               "guides/overview",
               "guides/org-setup",
+              "guides/org-setup-in-order",
+              "guides/adding-subjects",
               "guides/settings-overview",
               "guides/settings/tutor-privacy-and-safeguarding",
               "guides/switch-leave-delete-org",
               "guides/invite-tutors",
               "guides/add-students",
               "guides/set-availability",
+              "guides/tutor-first-week",
+              "guides/student-getting-started",
+              "guides/parent-linking-and-paying",
               "guides/how-parents-book"
             ]
           },
