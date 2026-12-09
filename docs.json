@@ -82,7 +82,8 @@
           {
             "group": "Courses & Content",
             "pages": [
-              "guides/courses/building-a-course"
+              "guides/courses/building-a-course",
+              "guides/courses/question-properties-and-tag-lists"
             ]
           },
           {
